@@ -298,9 +298,6 @@ class _AuthPageState extends State<AuthPage> {
               if (!otpMode) ...[
                 _socialButton('Google', Icons.g_mobiledata_rounded, OAuthProvider.google),
                 const SizedBox(height: 9),
-                _socialButton('Facebook', Icons.facebook_rounded, OAuthProvider.facebook),
-                const SizedBox(height: 9),
-                _socialButton('Microsoft', Icons.window_rounded, OAuthProvider.azure),
                 const SizedBox(height: 8),
                 SizedBox(width: double.infinity, child: OutlinedButton.icon(
                   onPressed: busy ? null : () => setState(() { otpMode = true; error = null; otpSent = false; }),
