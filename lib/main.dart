@@ -125,52 +125,193 @@ class AuthPage extends StatefulWidget {
   @override
   State<AuthPage> createState() => _AuthPageState();
 }
+
 class _AuthPageState extends State<AuthPage> {
-  final email = TextEditingController(), password = TextEditingController();
-  bool register = false, busy = false;
+  final email = TextEditingController();
+  final password = TextEditingController();
+  final otp = TextEditingController();
+  bool register = false, otpMode = false, busy = false, otpSent = false;
   String? error;
-  Future<void> submit() async {
+
+  static const redirectUrl = 'netlifyhealth://login-callback';
+
+  Future<void> _run(Future<void> Function() action) async {
     setState(() { busy = true; error = null; });
     try {
-      if (register) {
-        final result = await Supabase.instance.client.auth.signUp(email: email.text.trim(), password: password.text);
-        if (result.session == null && mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Check your email to confirm your account, then sign in.')));
-        }
-      } else {
-        await Supabase.instance.client.auth.signInWithPassword(email: email.text.trim(), password: password.text);
-      }
-    } on AuthException catch (e) { setState(() => error = e.message); }
-      catch (e) { setState(() => error = 'Could not connect. Check your internet and try again.'); }
-    finally { if (mounted) setState(() => busy = false); }
+      await action();
+    } on AuthException catch (e) {
+      if (mounted) setState(() => error = e.message);
+    } catch (e) {
+      if (mounted) setState(() => error = 'Sign-in could not be completed. Check your connection and provider configuration.');
+    } finally {
+      if (mounted) setState(() => busy = false);
+    }
   }
+
+  Future<void> submitPassword() => _run(() async {
+    if (email.text.trim().isEmpty || password.text.isEmpty) {
+      throw const AuthException('Enter your email address and password.');
+    }
+    if (register) {
+      final result = await Supabase.instance.client.auth.signUp(
+        email: email.text.trim(), password: password.text,
+      );
+      if (result.session == null && mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Check your email for the account confirmation message.')),
+        );
+      }
+    } else {
+      await Supabase.instance.client.auth.signInWithPassword(
+        email: email.text.trim(), password: password.text,
+      );
+    }
+  });
+
+  Future<void> sendOtp() => _run(() async {
+    if (email.text.trim().isEmpty) throw const AuthException('Enter your email address first.');
+    await Supabase.instance.client.auth.signInWithOtp(
+      email: email.text.trim(),
+      shouldCreateUser: true,
+    );
+    if (mounted) setState(() => otpSent = true);
+    if (mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('If this address can receive sign-in codes, an email has been sent.')),
+      );
+    }
+  });
+
+  Future<void> verifyOtp() => _run(() async {
+    if (otp.text.trim().length != 6) throw const AuthException('Enter the 6-digit code from your email.');
+    await Supabase.instance.client.auth.verifyOTP(
+      email: email.text.trim(),
+      token: otp.text.trim(),
+      type: OtpType.email,
+    );
+  });
+
+  Future<void> social(OAuthProvider provider) => _run(() async {
+    await Supabase.instance.client.auth.signInWithOAuth(
+      provider,
+      redirectTo: redirectUrl,
+      authScreenLaunchMode: LaunchMode.externalApplication,
+      scopes: provider == OAuthProvider.azure ? 'openid profile email' : null,
+    );
+  });
+
+  Widget _socialButton(String label, IconData icon, OAuthProvider provider) {
+    return SizedBox(
+      width: double.infinity,
+      child: OutlinedButton.icon(
+        onPressed: busy ? null : () => social(provider),
+        icon: Icon(icon),
+        label: Text('Continue with $label'),
+        style: OutlinedButton.styleFrom(
+          foregroundColor: ink,
+          side: const BorderSide(color: Color(0xFFDDE2F0)),
+          padding: const EdgeInsets.symmetric(vertical: 15),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+        ),
+      ),
+    );
+  }
+
   @override
-  void dispose() { email.dispose(); password.dispose(); super.dispose(); }
+  void dispose() {
+    email.dispose(); password.dispose(); otp.dispose(); super.dispose();
+  }
+
   @override
   Widget build(BuildContext context) => Scaffold(
-    body: DecoratedBox(decoration: const BoxDecoration(gradient: LinearGradient(
-      colors: [Color(0xFF303BD0), Color(0xFF625AE8), Color(0xFF2D75B8)],
-      begin: Alignment.topLeft, end: Alignment.bottomRight)),
+    body: DecoratedBox(
+      decoration: const BoxDecoration(gradient: LinearGradient(
+        colors: [Color(0xFF303BD0), Color(0xFF625AE8), Color(0xFF2D75B8)],
+        begin: Alignment.topLeft, end: Alignment.bottomRight,
+      )),
       child: Center(child: SingleChildScrollView(child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 460), child: Padding(
-          padding: const EdgeInsets.all(26), child: Container(
-            padding: const EdgeInsets.all(26), decoration: BoxDecoration(
-              color: Colors.white.withValues(alpha: .94), borderRadius: BorderRadius.circular(30)),
+        constraints: const BoxConstraints(maxWidth: 460),
+        child: Padding(
+          padding: const EdgeInsets.all(26),
+          child: Container(
+            padding: const EdgeInsets.all(26),
+            decoration: BoxDecoration(color: Colors.white.withValues(alpha: .96), borderRadius: BorderRadius.circular(30)),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              const BrandMark(), const SizedBox(height: 24),
-              Text(register ? 'Create your account' : 'Welcome back', style: const TextStyle(fontSize: 28, fontWeight: FontWeight.w800, color: ink)),
-              const SizedBox(height: 8), Text(register ? 'Start building healthier everyday habits.' : 'Your health journey continues here.', style: const TextStyle(color: Color(0xFF66708A))),
-              const SizedBox(height: 24), const Text('Email address'),
-              const SizedBox(height: 7), TextField(controller: email, keyboardType: TextInputType.emailAddress, decoration: const InputDecoration(hintText: 'you@example.com')),
-              const SizedBox(height: 16), const Text('Password'),
-              const SizedBox(height: 7), TextField(controller: password, obscureText: true, decoration: const InputDecoration(hintText: 'At least 8 characters')),
-              if (error != null) Padding(padding: const EdgeInsets.only(top: 12), child: Text(error!, style: const TextStyle(color: Colors.red))),
-              const SizedBox(height: 22), SizedBox(width: double.infinity, child: FilledButton(
-                onPressed: busy ? null : submit, style: FilledButton.styleFrom(backgroundColor: ink, padding: const EdgeInsets.all(17)),
-                child: busy ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white)) : Text(register ? 'Create account' : 'Sign in'),
+              const BrandMark(), const SizedBox(height: 22),
+              Text(otpMode ? 'Email verification' : (register ? 'Create your account' : 'Welcome back'),
+                style: const TextStyle(fontSize: 27, fontWeight: FontWeight.w800, color: ink)),
+              const SizedBox(height: 7),
+              Text(otpMode ? 'Sign in securely with a one-time email code.' :
+                (register ? 'Start building healthier everyday habits.' : 'Your health journey continues here.'),
+                style: const TextStyle(color: Color(0xFF66708A))),
+              const SizedBox(height: 22),
+              const Text('Email address'),
+              const SizedBox(height: 7),
+              TextField(controller: email, enabled: !busy && !otpSent,
+                keyboardType: TextInputType.emailAddress,
+                autofillHints: const [AutofillHints.email],
+                decoration: const InputDecoration(hintText: 'you@example.com')),
+              if (otpMode) ...[
+                const SizedBox(height: 16),
+                const Text('6-digit verification code'),
+                const SizedBox(height: 7),
+                TextField(controller: otp, enabled: otpSent && !busy,
+                  keyboardType: TextInputType.number, maxLength: 6,
+                  decoration: const InputDecoration(hintText: '000000', counterText: ''),
+                ),
+                const SizedBox(height: 12),
+                SizedBox(width: double.infinity, child: FilledButton(
+                  onPressed: busy ? null : (otpSent ? verifyOtp : sendOtp),
+                  child: Text(busy ? 'Please wait…' : (otpSent ? 'Verify code' : 'Send verification code')),
+                )),
+                if (otpSent) Center(child: TextButton(
+                  onPressed: busy ? null : () { setState(() { otpSent = false; otp.clear(); error = null; }); },
+                  child: const Text('Change email / resend code'),
+                )),
+              ] else ...[
+                const SizedBox(height: 15),
+                const Text('Password'),
+                const SizedBox(height: 7),
+                TextField(controller: password, enabled: !busy, obscureText: true,
+                  autofillHints: const [AutofillHints.password],
+                  decoration: const InputDecoration(hintText: 'Your password')),
+                if (error != null) Padding(padding: const EdgeInsets.only(top: 12),
+                  child: Text(error!, style: const TextStyle(color: Colors.red))),
+                const SizedBox(height: 20),
+                SizedBox(width: double.infinity, child: FilledButton(
+                  onPressed: busy ? null : submitPassword,
+                  style: FilledButton.styleFrom(backgroundColor: ink, padding: const EdgeInsets.all(16)),
+                  child: Text(busy ? 'Please wait…' : (register ? 'Create account' : 'Sign in')),
+                )),
+                Center(child: TextButton(
+                  onPressed: busy ? null : () => setState(() { register = !register; error = null; }),
+                  child: Text(register ? 'Already have an account? Sign in' : 'New to Netlify Health? Create account'),
+                )),
+              ],
+              if (error != null) Padding(padding: const EdgeInsets.only(top: 10),
+                child: Text(error!, style: const TextStyle(color: Colors.red))),
+              const Padding(padding: EdgeInsets.symmetric(vertical: 12), child: Row(children: [
+                Expanded(child: Divider()), Padding(padding: EdgeInsets.symmetric(horizontal: 12), child: Text('OR')),
+                Expanded(child: Divider()),
+              ])),
+              if (!otpMode) ...[
+                _socialButton('Google', Icons.g_mobiledata_rounded, OAuthProvider.google),
+                const SizedBox(height: 9),
+                _socialButton('Facebook', Icons.facebook_rounded, OAuthProvider.facebook),
+                const SizedBox(height: 9),
+                _socialButton('Microsoft', Icons.window_rounded, OAuthProvider.azure),
+                const SizedBox(height: 8),
+                SizedBox(width: double.infinity, child: OutlinedButton.icon(
+                  onPressed: busy ? null : () => setState(() { otpMode = true; error = null; otpSent = false; }),
+                  icon: const Icon(Icons.mark_email_unread_outlined),
+                  label: const Text('Continue with Email OTP'),
+                )),
+              ] else Center(child: TextButton(
+                onPressed: busy ? null : () => setState(() { otpMode = false; otpSent = false; error = null; }),
+                child: const Text('Back to all sign-in options'),
               )),
-              Center(child: TextButton(onPressed: () => setState(() { register = !register; error = null; }),
-                child: Text(register ? 'Already have an account? Sign in' : 'New to Netlify Health? Create account'))),
+              if (busy) const Padding(padding: EdgeInsets.only(top: 14),
+                child: Center(child: CircularProgressIndicator())),
             ]),
           ),
         ),
