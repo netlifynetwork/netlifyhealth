@@ -131,7 +131,7 @@ class _AuthPageState extends State<AuthPage> {
   final email = TextEditingController();
   final password = TextEditingController();
   final otp = TextEditingController();
-  bool register = false, otpMode = false, busy = false, otpSent = false, signupOtp = false;
+  bool register = false, otpMode = false, busy = false, otpSent = false;
   String? error;
 
   static const redirectUrl = 'netlifyhealth://login-callback';
@@ -158,7 +158,7 @@ class _AuthPageState extends State<AuthPage> {
         email: email.text.trim(), password: password.text,
       );
       if (result.session == null && mounted) {
-        setState(() { otpMode = true; otpSent = true; signupOtp = true; });
+        setState(() { otpMode = true; otpSent = true; });
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(content: Text('Enter the verification code sent to your email.')),
         );
@@ -189,7 +189,7 @@ class _AuthPageState extends State<AuthPage> {
     await Supabase.instance.client.auth.verifyOTP(
       email: email.text.trim(),
       token: otp.text.trim(),
-      type: signupOtp ? OtpType.signup : OtpType.email,
+      type: OtpType.email,
     );
   });
 
