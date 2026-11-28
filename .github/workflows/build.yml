@@ -66,6 +66,14 @@ jobs:
           channel: stable
           cache: true
       - run: flutter create . --platforms=windows --project-name netlify_health
+      - name: Set Windows application display name
+        shell: pwsh
+        run: |
+          $mainCpp = "windows/runner/main.cpp"
+          if (Test-Path $mainCpp) {
+            (Get-Content $mainCpp -Raw).Replace('netlify_health', 'Netlify Health') | Set-Content $mainCpp
+            (Get-Content $mainCpp -Raw).Replace('flutter_application_1', 'Netlify Health') | Set-Content $mainCpp
+          }
       - name: Restore supplied app icon
         shell: bash
         run: |
