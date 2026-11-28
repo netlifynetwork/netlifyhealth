@@ -113,11 +113,12 @@ class ErrorPage extends StatelessWidget {
 class BrandMark extends StatelessWidget {
   const BrandMark({super.key});
   @override
-  Widget build(BuildContext context) => Container(
-    width: 58, height: 58, decoration: BoxDecoration(
-      borderRadius: BorderRadius.circular(19),
-      gradient: const LinearGradient(colors: [blue, violet], begin: Alignment.topLeft, end: Alignment.bottomRight),
-    ), child: const Icon(Icons.monitor_heart_rounded, color: Colors.white, size: 32),
+  Widget build(BuildContext context) => ClipRRect(
+    borderRadius: BorderRadius.circular(18),
+    child: SizedBox(
+      width: 58, height: 58,
+      child: Image.asset('assets/branding/app_icon.jpg', fit: BoxFit.cover),
+    ),
   );
 }
 
