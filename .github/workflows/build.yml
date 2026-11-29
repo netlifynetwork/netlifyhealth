@@ -42,6 +42,13 @@ jobs:
           channel: stable
           cache: true
       - run: flutter create . --platforms=android --project-name netlify_health
+      - name: Configure permanent Android release signing
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+        run: python tool/configure_android_signing.py
       - name: Restore supplied app icon
         shell: bash
         run: |
@@ -49,7 +56,7 @@ jobs:
       - run: flutter pub get
       - run: dart run flutter_launcher_icons -f flutter_launcher_icons-android.yaml
       - name: Build release APK with Supabase configuration
-        run: flutter build apk --release --dart-define=SUPABASE_URL=${{ secrets.SUPABASE_URL }} --dart-define=SUPABASE_PUBLISHABLE_KEY=${{ secrets.SUPABASE_PUBLISHABLE_KEY }}
+        run: flutter build apk --release --build-name=1.0.${{ github.run_number }} --build-number=${{ github.run_number }} --dart-define=SUPABASE_URL=${{ secrets.SUPABASE_URL }} --dart-define=SUPABASE_PUBLISHABLE_KEY=${{ secrets.SUPABASE_PUBLISHABLE_KEY }}
       - uses: actions/upload-artifact@v4
         with:
           name: netlify-health-android-apk
@@ -81,8 +88,36 @@ jobs:
       - run: flutter pub get
       - run: dart run flutter_launcher_icons -f flutter_launcher_icons-windows.yaml
       - name: Build Windows release with Supabase configuration
-        run: flutter build windows --release --dart-define=SUPABASE_URL=${{ secrets.SUPABASE_URL }} --dart-define=SUPABASE_PUBLISHABLE_KEY=${{ secrets.SUPABASE_PUBLISHABLE_KEY }}
+        run: flutter build windows --release --build-name=1.0.${{ github.run_number }} --build-number=${{ github.run_number }} --dart-define=SUPABASE_URL=${{ secrets.SUPABASE_URL }} --dart-define=SUPABASE_PUBLISHABLE_KEY=${{ secrets.SUPABASE_PUBLISHABLE_KEY }}
       - uses: actions/upload-artifact@v4
         with:
           name: netlify-health-windows
           path: build/windows/x64/runner/Release/
+
+  release:
+    name: Publish app updates
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: [android, windows]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+      - name: Prepare update downloads
+        run: |
+          mkdir -p dist
+          cp artifacts/netlify-health-android-apk/app-release.apk dist/netlify-health-android.apk
+          cd artifacts/netlify-health-windows
+          zip -r ../../dist/netlify-health-windows.zip .
+      - name: Publish latest release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v1.0.${{ github.run_number }}
+          name: Netlify Health v1.0.${{ github.run_number }}
+          body: "Automatic Netlify Health app update. Install the Android APK or Windows package for this release."
+          files: |
+            dist/netlify-health-android.apk
+            dist/netlify-health-windows.zip
+          make_latest: true

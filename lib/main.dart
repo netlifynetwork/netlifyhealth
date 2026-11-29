@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'app_updater.dart';
 import 'package:intl/intl.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -37,9 +38,11 @@ class NetlifyHealthApp extends StatelessWidget {
         contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 15),
       ),
     ),
-    home: supabaseUrl.isEmpty || supabaseKey.isEmpty
-      ? const SetupRequiredPage()
-      : const AuthGate(),
+    home: UpdateGate(
+      child: supabaseUrl.isEmpty || supabaseKey.isEmpty
+        ? const SetupRequiredPage()
+        : const AuthGate(),
+    ),
   );
 }
 
