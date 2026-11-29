@@ -186,7 +186,7 @@ class _AuthPageState extends State<AuthPage> {
   });
 
   Future<void> verifyOtp() => _run(() async {
-    if (otp.text.trim().length != 6) throw const AuthException('Enter the 6-digit code from your email.');
+    if (otp.text.trim().length != 8) throw const AuthException('Enter the 8-digit code from your email.');
     await Supabase.instance.client.auth.verifyOTP(
       email: email.text.trim(),
       token: otp.text.trim(),
@@ -256,11 +256,11 @@ class _AuthPageState extends State<AuthPage> {
                 decoration: const InputDecoration(hintText: 'you@example.com')),
               if (otpMode) ...[
                 const SizedBox(height: 16),
-                const Text('6-digit verification code'),
+                const Text('8-digit verification code'),
                 const SizedBox(height: 7),
                 TextField(controller: otp, enabled: otpSent && !busy,
-                  keyboardType: TextInputType.number, maxLength: 6,
-                  decoration: const InputDecoration(hintText: '000000', counterText: ''),
+                  keyboardType: TextInputType.number, maxLength: 8,
+                  decoration: const InputDecoration(hintText: '00000000', counterText: ''),
                 ),
                 const SizedBox(height: 12),
                 SizedBox(width: double.infinity, child: FilledButton(
