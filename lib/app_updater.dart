@@ -23,7 +23,7 @@ class AppUpdateRelease {
 
   String get sizeLabel {
     final mb = downloadSize / (1024 * 1024);
-    return mb >= 1 ? '\${mb.toStringAsFixed(1)} MB' : '\${(downloadSize / 1024).ceil()} KB';
+    return mb >= 1 ? '${mb.toStringAsFixed(1)} MB' : '${(downloadSize / 1024).ceil()} KB';
   }
 }
 
@@ -97,7 +97,7 @@ class AppUpdateService {
   }) async {
     final directory = await getTemporaryDirectory();
     final extension = Platform.isAndroid ? 'apk' : 'zip';
-    final file = File('\${directory.path}\${Platform.pathSeparator}netlify-health-update.$extension');
+    final file = File('${directory.path}${Platform.pathSeparator}netlify-health-update.$extension');
     if (await file.exists()) await file.delete();
     await _dio.download(
       release.downloadUrl,
@@ -154,7 +154,7 @@ class _UpdateGateState extends State<UpdateGate> {
 
     await showDialog<void>(
       context: context,
-      barrierDismissible: !downloading,
+      barrierDismissible: false,
       builder: (dialogContext) => StatefulBuilder(
         builder: (context, setDialogState) => AlertDialog(
           title: const Text('Netlify Health update available'),
@@ -162,9 +162,9 @@ class _UpdateGateState extends State<UpdateGate> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text('Version \${release.version} is ready to download.'),
+              Text('Version ${release.version} is ready to download.'),
               const SizedBox(height: 8),
-              Text('Download size: \${release.sizeLabel}'),
+              Text('Download size: ${release.sizeLabel}'),
               if (release.notes.isNotEmpty) ...[
                 const SizedBox(height: 12),
                 const Text('What’s new', style: TextStyle(fontWeight: FontWeight.w700)),
@@ -175,7 +175,7 @@ class _UpdateGateState extends State<UpdateGate> {
                 const SizedBox(height: 18),
                 LinearProgressIndicator(value: hasProgress ? progress : null),
                 const SizedBox(height: 6),
-                Text(hasProgress ? '\${(progress * 100).round()}% downloaded' : 'Preparing download…'),
+                Text(hasProgress ? '${(progress * 100).round()}% downloaded' : 'Preparing download…'),
               ],
               if (error != null) ...[
                 const SizedBox(height: 12),
@@ -246,7 +246,7 @@ class _UpdateGateState extends State<UpdateGate> {
     final installDirectory = executable.parent.path;
     final executableName = executable.uri.pathSegments.last;
     final temp = await Directory.systemTemp.createTemp('netlify_health_updater_');
-    final script = File('\${temp.path}\${Platform.pathSeparator}apply-update.ps1');
+    final script = File('${temp.path}${Platform.pathSeparator}apply-update.ps1');
 
     await script.writeAsString(r'''
 param(
