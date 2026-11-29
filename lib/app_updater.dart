@@ -212,7 +212,7 @@ class _UpdateGateState extends State<UpdateGate> {
                             if (total > 0) {
                               setDialogState(() {
                                 hasProgress = true;
-                                progress = (received / total).clamp(0.0, 1.0);
+                                progress = (received / total).clamp(0.0, 1.0).toDouble();
                               });
                             }
                           },
