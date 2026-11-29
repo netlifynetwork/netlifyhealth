@@ -42,6 +42,13 @@ jobs:
           channel: stable
           cache: true
       - run: flutter create . --platforms=android --project-name netlify_health
+      - name: Configure permanent Android release signing
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+        run: python tool/configure_android_signing.py
       - name: Restore supplied app icon
         shell: bash
         run: |
